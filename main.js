@@ -633,7 +633,12 @@ function createWorker(self) {
             runSort(lastView);
             setTimeout(() => {
                 sortRunning = false;
-                if (lastView !== viewProj) {
+                // Only re-sort if the view moved AND a buffer exists. Without
+                // the buffer guard, {view} messages that arrive before the
+                // buffer is handed off make runSort() return immediately, and
+                // this setTimeout re-fires throttledSort() in a tight loop for
+                // the entire download.
+                if (lastView !== viewProj && buffer) {
                     throttledSort();
                 }
             }, 0);
@@ -651,6 +656,9 @@ function createWorker(self) {
         } else if (e.data.buffer) {
             buffer = e.data.buffer;
             vertexCount = e.data.vertexCount;
+            // Self-trigger: process the buffer as soon as it arrives instead
+            // of waiting for a later {view} message to kick runSort().
+            throttledSort();
         } else if (e.data.vertexCount) {
             vertexCount = e.data.vertexCount;
         } else if (e.data.view) {
@@ -1500,16 +1508,11 @@ async function main() {
         splatData.set(value, bytesRead);
         bytesRead += value.length;
         showDownload(bytesRead);
-
-        if (vertexCount > lastVertexCount) {
-            if (!isPly(splatData)) {
-                worker.postMessage({
-                    buffer: splatData.buffer,
-                    vertexCount: Math.floor(bytesRead / rowLength),
-                });
-            }
-            lastVertexCount = vertexCount;
-        }
+        // No incremental/streaming handoff: posting a partial splatData.buffer
+        // mid-download raced with the worker's lastVertexCount/dot-check state
+        // (especially under gzip, where splatData grows past content-length),
+        // which could make runSort() skip generateTexture() and freeze the bar
+        // at "Processing splats... 0%". Hand off the full buffer once, below.
     }
     if (bytesRead < splatData.length) splatData = splatData.slice(0, bytesRead);
     if (!stopLoading) {
