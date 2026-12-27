@@ -354,7 +354,7 @@ function createWorker(self) {
         const f_buffer = new Float32Array(buffer);
         const u_buffer = new Uint8Array(buffer);
 
-        var texwidth = 1024 * 2; // Set to your desired width
+        var texwidth = 2048 * 2; // 2048 splats/row (was 1024): halves texheight so 4.78M splats fits under the 4096 MAX_TEXTURE_SIZE cap
         var texheight = Math.ceil((2 * vertexCount) / texwidth); // Set to your desired height
         var texdata = new Uint32Array(texwidth * texheight * 4); // 4 components per pixel (RGBA)
         var texdata_c = new Uint8Array(texdata.buffer);
@@ -685,7 +685,7 @@ out vec4 vColor;
 out vec2 vPosition;
 
 void main () {
-    uvec4 cen = texelFetch(u_texture, ivec2((uint(index) & 0x3ffu) << 1, uint(index) >> 10), 0);
+    uvec4 cen = texelFetch(u_texture, ivec2((uint(index) & 0x7ffu) << 1, uint(index) >> 11), 0);
     vec4 cam = view * vec4(uintBitsToFloat(cen.xyz), 1);
     vec4 pos2d = projection * cam;
 
@@ -695,7 +695,7 @@ void main () {
         return;
     }
 
-    uvec4 cov = texelFetch(u_texture, ivec2(((uint(index) & 0x3ffu) << 1) | 1u, uint(index) >> 10), 0);
+    uvec4 cov = texelFetch(u_texture, ivec2(((uint(index) & 0x7ffu) << 1) | 1u, uint(index) >> 11), 0);
     vec2 u1 = unpackHalf2x16(cov.x), u2 = unpackHalf2x16(cov.y), u3 = unpackHalf2x16(cov.z);
     mat3 Vrk = mat3(u1.x, u1.y, u2.x, u1.y, u2.y, u3.x, u2.x, u3.x, u3.y);
 
@@ -764,7 +764,7 @@ async function main() {
         carousel = false;
     } catch (err) {}
     const url = new URL(
-        params.get("url") || "scene_web_v3.ply",
+        params.get("url") || "scene_v1_30000_web.ply",
         location.href,
     );
     const req = await fetch(url, {

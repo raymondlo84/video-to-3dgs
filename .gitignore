@@ -28,6 +28,7 @@ __pycache__/
 *.splat
 !scene_demo.splat
 !scene_web_v3.ply
+!scene_v1_30000_web.ply
 
 # ── capture-only viewer harness (throwaway; not part of the deliverable) ──
 viewer_capture/

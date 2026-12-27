@@ -17,6 +17,7 @@ on:
       - 'cameras.js'
       - 'scene_demo.splat'
       - 'scene_web_v3.ply'
+      - 'scene_v1_30000_web.ply'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -47,11 +48,11 @@ jobs:
       - name: Assemble demo site (demo files only)
         run: |
           mkdir -p _site
-          cp index.html main.js cameras.js scene_demo.splat scene_web_v3.ply _site/
+          cp index.html main.js cameras.js scene_demo.splat scene_web_v3.ply scene_v1_30000_web.ply _site/
           echo "--- files being deployed ---"
           ls -la _site
-          echo "--- confirm the 70MB splat is a real binary, not an LFS pointer ---"
-          head -c 64 scene_web_v3.ply | xxd | head -2
+          echo "--- confirm the default splat is a real binary, not an LFS pointer ---"
+          head -c 64 scene_v1_30000_web.ply | xxd | head -2
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
