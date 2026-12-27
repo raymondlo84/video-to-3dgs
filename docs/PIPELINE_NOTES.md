@@ -156,15 +156,17 @@ completely unaffected — this is a harness artifact, **not** evidence about the
   mean ~0.15–0.25, scale mean ~0.01, no NaN/degenerate rows) and lean on a previously
   render-verified version of the same pipeline. Label the verification level honestly.
 
-## 9. Splat density ↔ coverage (why the web demo is a downsample)
+## 9. Splat density ↔ coverage (why the demo ships the 1.25 M master via LFS)
 
 Splat scale in this scene is ~0.01 world units, so **surface coverage scales ~linearly with
 splat count**: 250 k ≈ 12 % coverage (mostly holes → reads as noise/black), 500 k ≈ 25 %
 (fills the frame, slightly soft), ~1.25 M ≈ 62 % (crisp). The blend is premultiplied-alpha
 accumulation (`ONE_MINUS_DST_ALPHA, ONE`), so density directly drives how solid the scene
-reads. A crisp 1.25 M `.splat` is ~40 MB — a "large binary" this repo keeps out of git. The
-committed demo is the faithful 500 k downsample; the 70 MB master is one command away
-(REPLICATE step 8 / "Regenerating the full-quality master").
+reads. The crisp 1.25 M / 70 MB master is therefore the demo default — tracked with **Git
+LFS** so git history stays a ~130-byte pointer (GitHub Pages serves LFS pointers, not
+content, so `.github/workflows/pages.yml` materializes the binary for the deploy). The 500 k
+`scene_demo.splat` remains an instant-load fallback; it is a faithful even-subsample of the
+same model (REPLICATE step 8 / "Regenerating the full-quality master").
 
 ## 10. GPU co-tenancy & job discipline
 

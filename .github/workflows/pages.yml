@@ -9,6 +9,15 @@ name: Deploy demo to GitHub Pages
 on:
   push:
     branches: [main]
+    # Only redeploy when the demo itself changes — doc/README edits shouldn't
+    # trigger a 70 MB LFS materialize + redeploy on every push.
+    paths:
+      - 'index.html'
+      - 'main.js'
+      - 'cameras.js'
+      - 'scene_demo.splat'
+      - 'scene_web_v3.ply'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 # Permissions needed for the deployment to GitHub Pages

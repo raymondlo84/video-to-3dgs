@@ -197,15 +197,15 @@ ignore.
 ## 8. Ship to the web
 
 The viewer renders **DC colour only** (`f_dc`), so the 45 higher-order SH coefficients are
-dead weight. Strip → subsample → convert to `.splat`:
+dead weight. Strip → subsample to the 1.25 M / 70 MB master (the demo default; a 500 k `.splat` fallback is optional):
 
 ```bash
 # 8a. strip higher-order SH: 59 props / 236 B → 14 props / 56 B per splat (~4.2× smaller)
 python3 scripts/strip_frest.py exports/scene_v1_30000.ply web/scene.ply
-# 8b. even-resample to a target splat count (T:<n>), or every-Nth (plain N)
+# 8b. even-resample to the 1.25 M-splat / 70 MB master — this is the demo default (T:<n>)
+python3 scripts/subsample_ply.py web/scene.ply scene_web_v3.ply T:1250000
+# 8c. (optional) 500 k .splat instant-load fallback (32 B/splat, importance-sorted)
 python3 scripts/subsample_ply.py web/scene.ply web/scene_500k.ply T:500000
-# 8c. → .splat (32 B/splat), importance-sorted so the progressive loader shows the
-#     biggest/most-visible splats first
 python3 scripts/ply2splat.py web/scene_500k.ply scene_demo.splat
 ```
 **✓ Verify the strip before shipping** — `strip_frest.py` had two row-offset bugs caught
@@ -222,14 +222,14 @@ under distinct names; **never overwrite a previous version** (see VERSIONS.md).
 
 ## 9. View it
 
-The viewer (repo root — `index.html` + `main.js` + `cameras.js` + `scene_demo.splat`) is the
+The viewer (repo root — `index.html` + `main.js` + `cameras.js` + `scene_web_v3.ply`) is the
 patched [antimatter15/splat](https://github.com/antimatter15/splat) viewer. Serve over HTTP
 (`file://` blocks `fetch`):
 ```bash
 python3 -m http.server 8791 --bind 0.0.0.0   # from the repo root
-# open http://<host>:8791/  — loads scene_demo.splat + cameras.js by default
+# open http://<host>:8791/  — loads scene_web_v3.ply (70 MB) + cameras.js by default
 ```
-Or point at any asset: `?url=scene_web_v3.ply`. Patches applied here (see PIPELINE_NOTES):
+Or point at any asset: `?url=scene_demo.splat` (500 k fallback) or `?url=<other>`. Patches applied here (see PIPELINE_NOTES):
 1. **Byte-based download progress** — the stock bar tracks *splat count*, which reads 0 %
    for the entire PLY download, so a large file looks hung. Replaced with a byte-accurate
    bar + "Downloading scene… N% (X.X MB / Y.Y MB)" label + a "processing splats…" phase.
@@ -245,26 +245,38 @@ stalls on the loading cube with no error. Use `Page.bringToFront`, and confirm s
 loaded (spinner gone, fps counting). A **blue cube = loading spinner** (client-side state),
 not a server fault — an HTTP 200 on the PLY proves nothing about the client either way.
 
-## 10. Publish (GitHub Pages)
+## 10. Publish (GitHub Pages + Git LFS)
+
+The 70 MB `scene_web_v3.ply` is tracked with **Git LFS** so git history stays a ~130-byte
+pointer. **GitHub Pages does not serve LFS content** — it serves the pointer file — so the
+site is deployed by a GitHub Actions workflow that materializes the binary first:
 
 ```bash
-git init && git add -A && git commit -m "video-to-3dgs: phone video → 3DGS web demo"
+git lfs install --local
+git lfs track "scene_web_v3.ply"          # writes .gitattributes
+git add -A && git commit -m "video-to-3dgs: phone video → 3DGS web demo"
 gh repo create <owner>/video-to-3dgs --public --source=. --push
-gh api repos/<owner>/video-to-3dgs/pages -X POST -f 'source[branch]=main' -f 'source[path]=/'
+# Point Pages at GitHub Actions (not a branch) so the legacy builder never overwrites the
+# Actions deploy with the LFS pointer:
+gh api -X PUT repos/<owner>/video-to-3dgs/pages -f build_type=workflow
+gh workflow run pages.yml --ref main       # materialize LFS + deploy
 ```
-The `legacy` build type serves static assets untouched (the `.splat`/`.ply` download fine).
-**Verify before claiming it's live:** curl-probe every URL (root, page, each asset — large
-binaries answer 200 or 206), then load the real page in a browser and assert it renders.
-The Pages CDN can serve a *truncated* copy of a binary for a short window right after a
-build — for binary assets, download and `cmp` against the local file; status alone is not
-proof.
+`.github/workflows/pages.yml` checks out with `lfs: true`, copies the demo files into
+`_site/`, and runs `deploy-pages`. **Verify before claiming it's live:** the asset must serve
+its real byte length, not the 133-byte pointer —
+`curl -sI https://<owner>.github.io/<repo>/scene_web_v3.ply | grep -i content-length` should
+read `70000506` — then load the page in a browser and assert it renders. The Pages CDN can
+serve a *truncated* or *stale* copy for a short window right after a build; for binary assets,
+check `content-length` (or `cmp` against the local file), not just the status code.
 
 ---
 
 ### Regenerating the full-quality master
-The committed demo is a 500 k downsample. To regenerate the crisp 1.25 M / 70 MB web master:
+`scene_web_v3.ply` (1.25 M / 70 MB) is the committed demo default (via Git LFS). To
+regenerate it from a fresh training run:
 ```bash
 python3 scripts/subsample_ply.py web/scene.ply web/scene_web_v3.ply T:1250000   # 70 MB .ply
 ```
-…or host it on HuggingFace (once a token is available) and point the viewer at it with
-`?url=<hf-resolve-url>`. The repo deliberately keeps multi-GB / 70 MB+ binaries out of git.
+Then `git add scene_web_v3.ply && git commit && git push` — LFS stores the binary and the
+Actions workflow redeploys it. Multi-GB exports stay out of git; the 70 MB web master is the
+one large asset, kept in LFS so clones stay light.

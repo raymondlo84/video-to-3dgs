@@ -61,12 +61,14 @@ Each is a distinct version; none overwritten.
 | `scene_web_v1_hq.ply` | 1,413,983 | 79 MB | 5000 | early "high-density" attempt — too heavy for phone before the progress bar existed |
 | `scene_web_v1.ply` | 312,021 | 17 MB | 7500 | phone-safe preview |
 | `scene_web_v2.ply` | 1,250,000 | 70 MB | 12500 | first version shipped **with the byte-based download bar** |
-| **`scene_web_v3.ply`** | 1,250,000 | **70 MB** | **30000** | **current web master** (final model) |
-| **`scene_demo.splat`** | 500,000 | **16 MB** | 30000 | **committed GitHub Pages preview** (`.splat`, 32 B/splat) |
+| **`scene_web_v3.ply`** | 1,250,000 | **70 MB** | **30000** | **live demo default — committed via Git LFS** (final model) |
+| **`scene_demo.splat`** | 500,000 | **16 MB** | 30000 | committed instant-load fallback (`.splat`, 32 B/splat; `?url=scene_demo.splat`) |
 
-> The committed demo (500 k) is a faithful even-subsample of the same 30 000-iteration
-> model as `scene_web_v3` — a strict subset, nothing lost. See PIPELINE_NOTES §9 for the
-> density↔coverage reasoning behind the 500 k choice.
+> The live demo now defaults to `scene_web_v3` (1.25 M / 70 MB), committed via **Git LFS**
+> and deployed by `.github/workflows/pages.yml` (Pages serves LFS pointers, not content, so
+> the workflow materializes the binary). The 500 k `scene_demo.splat` is a faithful
+> even-subsample of the same model — an instant-load fallback. See PIPELINE_NOTES §9 for the
+> density↔coverage reasoning.
 
 ## 6. Viewer (repo root — `index.html` + `main.js` + `cameras.js`)
 

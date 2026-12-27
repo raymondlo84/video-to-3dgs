@@ -13,8 +13,8 @@ further: it trains a real **3D Gaussian Splat** model with
 byte-accurate download progress bar, so a 70 MB scene is navigable on a phone.
 
 > **Live demo:** https://raymondlo84.github.io/video-to-3dgs/
-> (a 500 k-splat preview, ~16 MB, loads in a browser; the full 1.25 M-splat / 70 MB
-> master is explained below and is one command away via `docs/REPLICATE.md`.)
+> (the full 1.25 M-splat / 70 MB scene, served from Git LFS through a GitHub Actions
+> deploy; an instant 500 k / 16 MB fallback loads with `?url=scene_demo.splat`.)
 
 ---
 
@@ -82,19 +82,21 @@ camera convention) are written up in [`docs/PIPELINE_NOTES.md`](docs/PIPELINE_NO
 
 | Asset | Splats | Size | Where |
 |---|---|---|---|
-| **Web demo (committed)** | 500 k | 16 MB `.splat` | `scene_demo.splat` (repo root) → [live demo](https://raymondlo84.github.io/video-to-3dgs/) |
-| Web master | 1.25 M | 70 MB `.ply` | reconstruction host / HuggingFace (see below) |
+| **Web demo (committed, LFS)** | 1.25 M | 70 MB `.ply` | `scene_web_v3.ply` (Git LFS) → [live demo](https://raymondlo84.github.io/video-to-3dgs/) |
+| Lightweight fallback (committed) | 500 k | 16 MB `.splat` | `scene_demo.splat` (repo root; `?url=scene_demo.splat`) |
 | Full SH-3 export | 4.78 M | 1.13 GB `.ply` | `exports/` (git-ignored; regenerate) |
 | Dense init cloud | 6.49 M pts | 97 MB `.ply` | `dense8/fused_v8_radius.ply` (git-ignored) |
 
-**Why the demo is only 500 k splats.** Splat scale in this scene is ~0.01 world
+**Why the 70 MB master ships through Git LFS.** Splat scale in this scene is ~0.01 world
 units, so surface coverage scales ~linearly with splat count: 250 k ≈ 12 % coverage
 (mostly holes), 500 k ≈ 25 % (fills the frame, slightly soft), ~1.25 M ≈ 62 % (crisp).
-A crisp 1.25 M-splat `.splat` is ~40 MB — a "large binary" this repo deliberately keeps
-out of git. The committed preview is the faithful 500 k downsample; the 70 MB master is
-regenerated with one command (`docs/REPLICATE.md`, step 8) or served from HuggingFace
-once a token is available. **Nothing is lost** — the demo is a strict subset of the
-same model.
+The crisp 1.25 M-splat / 70 MB master is the demo default — but a 70 MB binary would
+bloat git history, so it is tracked with **Git LFS** (the repo stores a ~130-byte pointer;
+the bytes live in LFS storage). GitHub Pages serves LFS *pointers*, not content, so
+`.github/workflows/pages.yml` checks the repo out with `lfs: true` (materializing the real
+binary) and deploys that. The 500 k / 16 MB `scene_demo.splat` stays committed as an
+instant-load fallback (`?url=scene_demo.splat`). **Nothing is lost** — the preview is a
+strict subset of the same model.
 
 ![pipeline](results/gifs/pipeline.gif)
 *The full video → splats pipeline — a data packet flows through the six stages (each lights
@@ -137,18 +139,21 @@ cargo build --release -p brush-cli
 # 5. lay out the dataset (images/ sparse/0/ init.ply) and train
 brush-cli scene --subsample-points 2 --total-train-iters 30000 \
   --export-every 2500 --export-path exports/ --export-name "scene_v1_{iter}.ply" --seed 42
-# 6. ship to the web: strip SH → subsample → .splat
+# 6. ship to the web: strip SH → subsample to the 1.25 M / 70 MB master (demo default)
 python3 scripts/strip_frest.py   exports/scene_v1_30000.ply web/scene.ply
-python3 scripts/subsample_ply.py web/scene.ply web/scene_demo.splat_src T:500000
-python3 scripts/ply2splat.py     web/scene_demo.splat_src scene_demo.splat
-# 7. serve the repo root over http (file:// blocks fetch) — or push and enable GitHub Pages
+python3 scripts/subsample_ply.py web/scene.ply scene_web_v3.ply T:1250000
+# 7. scene_web_v3.ply is tracked with Git LFS; GitHub Pages serves LFS pointers, so
+#    .github/workflows/pages.yml materializes it (checkout lfs:true) and deploys to Pages
 ```
 
 ## Repo layout
 
 ```
-(repo root)       index.html · main.js · cameras.js · scene_demo.splat — the web demo:
-                  patched antimatter15 splat viewer + scene-matched cameras + 500 k preview
+(repo root)       index.html · main.js · cameras.js · scene_web_v3.ply (LFS) · scene_demo.splat
+                  — the web demo: patched antimatter15 splat viewer + scene-matched cameras
+                  + the 70 MB master (default) and a 500 k instant-load fallback
+.github/workflows/pages.yml
+                  materializes the LFS binary + deploys to Pages (Pages serves LFS pointers)
 scripts/           strip_frest · subsample_ply · ply2splat · scan_ply · make_cameras · validate_traj
 docs/REPLICATE.md       step-by-step replication with verification checkpoints
 docs/PIPELINE_NOTES.md  pitfalls, diagnostics, and the reasoning behind each choice
