@@ -49,7 +49,8 @@ Trained on the dec24 scene (sparse8 + `init.ply`), `--subsample-points 2 --seed 
 | **30000** | **4,784,816** | **1.13 GB** | **final / master** — `scene_v1_30000.ply` |
 
 Stripped-for-web copy: `scene_v1_30000_web.ply` (268 MB, 14 props / 56 B per splat, SH
-degree-3 → DC only). A 300-iteration smoke test (`scene_v1_300`) validated the chain first.
+degree-3 → DC only) — **now the live demo default**. A 300-iteration smoke test
+(`scene_v1_300`) validated the chain first.
 
 ## 5. Web delivery assets (`results/gsplat/`)
 
@@ -61,14 +62,16 @@ Each is a distinct version; none overwritten.
 | `scene_web_v1_hq.ply` | 1,413,983 | 79 MB | 5000 | early "high-density" attempt — too heavy for phone before the progress bar existed |
 | `scene_web_v1.ply` | 312,021 | 17 MB | 7500 | phone-safe preview |
 | `scene_web_v2.ply` | 1,250,000 | 70 MB | 12500 | first version shipped **with the byte-based download bar** |
-| **`scene_web_v3.ply`** | 1,250,000 | **70 MB** | **30000** | **live demo default — committed via Git LFS** (final model) |
+| **`scene_v1_30000_web.ply`** | 4,784,816 | **268 MB** | **30000** | **live demo default — committed via Git LFS** (stripped DC-only full model) |
+| `scene_web_v3.ply` | 1,250,000 | 70 MB | 30000 | committed fallback via Git LFS (1.25 M subsample of the final model) |
 | **`scene_demo.splat`** | 500,000 | **16 MB** | 30000 | committed instant-load fallback (`.splat`, 32 B/splat; `?url=scene_demo.splat`) |
 
-> The live demo now defaults to `scene_web_v3` (1.25 M / 70 MB), committed via **Git LFS**
-> and deployed by `.github/workflows/pages.yml` (Pages serves LFS pointers, not content, so
-> the workflow materializes the binary). The 500 k `scene_demo.splat` is a faithful
-> even-subsample of the same model — an instant-load fallback. See PIPELINE_NOTES §9 for the
-> density↔coverage reasoning.
+> The live demo now defaults to `scene_v1_30000_web` (4.78 M / 268 MB, the stripped DC-only
+> full model), committed via **Git LFS** and deployed by `.github/workflows/pages.yml` (Pages
+> serves LFS pointers, not content, so the workflow materializes the binary). `scene_web_v3`
+> (70 MB) and the 500 k `scene_demo.splat` are faithful even-subsamples of the same model —
+> lighter fallbacks. See PIPELINE_NOTES §9 for the density↔coverage reasoning + the
+> texture-cap fix that lets 4.78 M splats render on phones.
 
 ## 6. Viewer (repo root — `index.html` + `main.js` + `cameras.js`)
 

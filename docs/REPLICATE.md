@@ -197,16 +197,16 @@ ignore.
 ## 8. Ship to the web
 
 The viewer renders **DC colour only** (`f_dc`), so the 45 higher-order SH coefficients are
-dead weight. Strip → subsample to the 1.25 M / 70 MB master (the demo default; a 500 k `.splat` fallback is optional):
+dead weight. Strip to the 4.78 M / 268 MB master (the demo default — no subsampling needed); lighter fallbacks are optional:
 
 ```bash
-# 8a. strip higher-order SH: 59 props / 236 B → 14 props / 56 B per splat (~4.2× smaller)
-python3 scripts/strip_frest.py exports/scene_v1_30000.ply web/scene.ply
-# 8b. even-resample to the 1.25 M-splat / 70 MB master — this is the demo default (T:<n>)
-python3 scripts/subsample_ply.py web/scene.ply scene_web_v3.ply T:1250000
-# 8c. (optional) 500 k .splat instant-load fallback (32 B/splat, importance-sorted)
-python3 scripts/subsample_ply.py web/scene.ply web/scene_500k.ply T:500000
-python3 scripts/ply2splat.py web/scene_500k.ply scene_demo.splat
+# 8a. strip higher-order SH: 59 props / 236 B → 14 props / 56 B per splat (~4.2× smaller).
+#     The stripped 4.78 M-splat / 268 MB master IS the demo default:
+python3 scripts/strip_frest.py exports/scene_v1_30000.ply scene_v1_30000_web.ply
+# 8b. (optional) lighter fallbacks — same model, fewer splats:
+python3 scripts/subsample_ply.py scene_v1_30000_web.ply scene_web_v3.ply T:1250000   # 70 MB
+python3 scripts/subsample_ply.py scene_v1_30000_web.ply web/scene_500k.ply T:500000
+python3 scripts/ply2splat.py web/scene_500k.ply scene_demo.splat                        # 16 MB
 ```
 **✓ Verify the strip before shipping** — `strip_frest.py` had two row-offset bugs caught
 only by a read-back check. Confirm first/mid/last vertex field-match against the original
@@ -217,19 +217,19 @@ python3 scripts/scan_ply.py web/scene.ply   # vc, row bytes (56), bbox, opacity/
 Healthy ranges: opacity mean ~0.15–0.25, scale mean ~0.01, no NaN/degenerate rows.
 
 **Sizing for the web.** Splat scale ~0.01 u ⇒ coverage scales ~linearly with count:
-250 k ≈ 12 % (holes), 500 k ≈ 25 % (soft), ~1.25 M ≈ 62 % (crisp). Keep HQ files alongside
+250 k ≈ 12 % (holes), 500 k ≈ 25 % (soft), ~1.25 M ≈ 62 % (crisp), the full 4.78 M ≈ 100 % (the default). Keep HQ files alongside
 under distinct names; **never overwrite a previous version** (see VERSIONS.md).
 
 ## 9. View it
 
-The viewer (repo root — `index.html` + `main.js` + `cameras.js` + `scene_web_v3.ply`) is the
+The viewer (repo root — `index.html` + `main.js` + `cameras.js` + `scene_v1_30000_web.ply`) is the
 patched [antimatter15/splat](https://github.com/antimatter15/splat) viewer. Serve over HTTP
 (`file://` blocks `fetch`):
 ```bash
 python3 -m http.server 8791 --bind 0.0.0.0   # from the repo root
-# open http://<host>:8791/  — loads scene_web_v3.ply (70 MB) + cameras.js by default
+# open http://<host>:8791/  — loads scene_v1_30000_web.ply (268 MB) + cameras.js by default
 ```
-Or point at any asset: `?url=scene_demo.splat` (500 k fallback) or `?url=<other>`. Patches applied here (see PIPELINE_NOTES):
+Or point at any asset: `?url=scene_web_v3.ply` (70 MB) / `?url=scene_demo.splat` (16 MB) fallbacks, or `?url=<other>`. Patches applied here (see PIPELINE_NOTES):
 1. **Byte-based download progress** — the stock bar tracks *splat count*, which reads 0 %
    for the entire PLY download, so a large file looks hung. Replaced with a byte-accurate
    bar + "Downloading scene… N% (X.X MB / Y.Y MB)" label + a "processing splats…" phase.
@@ -247,13 +247,13 @@ not a server fault — an HTTP 200 on the PLY proves nothing about the client ei
 
 ## 10. Publish (GitHub Pages + Git LFS)
 
-The 70 MB `scene_web_v3.ply` is tracked with **Git LFS** so git history stays a ~130-byte
+The 268 MB `scene_v1_30000_web.ply` is tracked with **Git LFS** so git history stays a ~130-byte
 pointer. **GitHub Pages does not serve LFS content** — it serves the pointer file — so the
 site is deployed by a GitHub Actions workflow that materializes the binary first:
 
 ```bash
 git lfs install --local
-git lfs track "scene_web_v3.ply"          # writes .gitattributes
+git lfs track "scene_v1_30000_web.ply"    # writes .gitattributes
 git add -A && git commit -m "video-to-3dgs: phone video → 3DGS web demo"
 gh repo create <owner>/video-to-3dgs --public --source=. --push
 # Point Pages at GitHub Actions (not a branch) so the legacy builder never overwrites the
@@ -264,19 +264,19 @@ gh workflow run pages.yml --ref main       # materialize LFS + deploy
 `.github/workflows/pages.yml` checks out with `lfs: true`, copies the demo files into
 `_site/`, and runs `deploy-pages`. **Verify before claiming it's live:** the asset must serve
 its real byte length, not the 133-byte pointer —
-`curl -sI https://<owner>.github.io/<repo>/scene_web_v3.ply | grep -i content-length` should
-read `70000506` — then load the page in a browser and assert it renders. The Pages CDN can
+`curl -sI https://<owner>.github.io/<repo>/scene_v1_30000_web.ply | grep -i content-length` should
+read `267950202` — then load the page in a browser and assert it renders. The Pages CDN can
 serve a *truncated* or *stale* copy for a short window right after a build; for binary assets,
 check `content-length` (or `cmp` against the local file), not just the status code.
 
 ---
 
 ### Regenerating the full-quality master
-`scene_web_v3.ply` (1.25 M / 70 MB) is the committed demo default (via Git LFS). To
-regenerate it from a fresh training run:
+`scene_v1_30000_web.ply` (4.78 M / 268 MB, stripped DC-only) is the committed demo default
+(via Git LFS). To regenerate it from a fresh training run:
 ```bash
-python3 scripts/subsample_ply.py web/scene.ply web/scene_web_v3.ply T:1250000   # 70 MB .ply
+python3 scripts/strip_frest.py exports/scene_v1_30000.ply scene_v1_30000_web.ply   # 268 MB .ply
 ```
-Then `git add scene_web_v3.ply && git commit && git push` — LFS stores the binary and the
-Actions workflow redeploys it. Multi-GB exports stay out of git; the 70 MB web master is the
-one large asset, kept in LFS so clones stay light.
+Then `git add scene_v1_30000_web.ply && git commit && git push` — LFS stores the binary and the
+Actions workflow redeploys it. Multi-GB SH-3 exports stay out of git; the 268 MB web master is
+the one large asset, kept in LFS so clones stay light.

@@ -156,17 +156,28 @@ completely unaffected — this is a harness artifact, **not** evidence about the
   mean ~0.15–0.25, scale mean ~0.01, no NaN/degenerate rows) and lean on a previously
   render-verified version of the same pipeline. Label the verification level honestly.
 
-## 9. Splat density ↔ coverage (why the demo ships the 1.25 M master via LFS)
+## 9. Splat density ↔ coverage (why the demo ships the full 4.78 M master via LFS)
 
-Splat scale in this scene is ~0.01 world units, so **surface coverage scales ~linearly with
-splat count**: 250 k ≈ 12 % coverage (mostly holes → reads as noise/black), 500 k ≈ 25 %
-(fills the frame, slightly soft), ~1.25 M ≈ 62 % (crisp). The blend is premultiplied-alpha
-accumulation (`ONE_MINUS_DST_ALPHA, ONE`), so density directly drives how solid the scene
-reads. The crisp 1.25 M / 70 MB master is therefore the demo default — tracked with **Git
-LFS** so git history stays a ~130-byte pointer (GitHub Pages serves LFS pointers, not
-content, so `.github/workflows/pages.yml` materializes the binary for the deploy). The 500 k
-`scene_demo.splat` remains an instant-load fallback; it is a faithful even-subsample of the
-same model (REPLICATE step 8 / "Regenerating the full-quality master").
+Splat scale in this scene is ~0.01 world units, so **surface coverage scales with splat
+count**: 250 k ≈ 12 % coverage (mostly holes → reads as noise/black), 500 k ≈ 25 % (soft),
+~1.25 M ≈ 62 % (crisp), and the full **4.78 M ≈ 100 %** (no holes). The blend is
+premultiplied-alpha accumulation (`ONE_MINUS_DST_ALPHA, ONE`), so density directly drives how
+solid the scene reads. The stripped DC-only **4.78 M / 268 MB** master (`scene_v1_30000_web.ply`) is
+therefore the demo default — tracked with **Git LFS** so git history stays a ~130-byte pointer (GitHub Pages
+serves LFS pointers, not content, so `.github/workflows/pages.yml` materializes the binary
+for the deploy). `scene_web_v3.ply` (70 MB) and `scene_demo.splat` (16 MB) remain faithful
+even-subsample fallbacks.
+
+**The 4096 texture-cap fix — what makes 4.78 M splats render on phones.** The viewer packs
+splat attributes into one GPU texture at a fixed splats-per-row, read back in the vertex
+shader with bit-masks (`index & mask` → x, `index >> shift` → y). The stock layout used 1024
+splats/row (texture width 2048); at 4.78 M splats that forces a **2048×4673** texture — over
+the **4096 `MAX_TEXTURE_SIZE`** cap on many mobile GPUs, so `texImage2D` fails and the scene
+renders black with *no error*. Fix: pack **2048 splats/row** (texture width 4096, shader masks
+`0x7ff` / `>>11`), halving the height to **4096×2337** — under the cap. Splat *i* still maps
+to linear texel `2i` (the worker writes `texdata_f[8i]`), so the layout stays consistent; the
+scene was verified to render coherently after the change. This is why the default can be the
+full-density model instead of a downsample.
 
 ## 10. GPU co-tenancy & job discipline
 
