@@ -765,17 +765,22 @@ async function main() {
 
     const rowLength = 3 * 4 + 3 * 4 + 4 + 4;
     const reader = req.body.getReader();
-    let splatData = new Uint8Array(req.headers.get("content-length"));
-    const totalBytes = splatData.length;
+    // NOTE: content-length is the *compressed* size when the CDN gzips the
+    // response, but req.body streams *decompressed* bytes — so this buffer can
+    // be outgrown mid-download. Start from content-length and grow on demand
+    // below; totalBytes is only a progress estimate.
+    let splatData = new Uint8Array(parseInt(req.headers.get("content-length")) || 0);
+    let totalBytes = splatData.length;
     const barEl = document.getElementById("progress");
     const dlLabel = document.getElementById("dl-label");
     const fmtMB = (b) => (b / 1e6).toFixed(1) + " MB";
     const showDownload = (got) => {
-        const pct = totalBytes ? Math.min(100, (100 * got) / totalBytes) : 0;
+        const total = Math.max(totalBytes, got);   // gzip: decompressed > content-length
+        const pct = total ? Math.min(100, (100 * got) / total) : 0;
         barEl.style.display = "";
         barEl.style.width = pct + "%";
         dlLabel.style.display = "";
-        dlLabel.innerText = `Downloading scene… ${pct.toFixed(0)}% (${fmtMB(got)} / ${fmtMB(totalBytes)})`;
+        dlLabel.innerText = `Downloading scene… ${pct.toFixed(0)}% (${fmtMB(got)} / ${fmtMB(total)})`;
     };
     showDownload(0);
 
@@ -1476,6 +1481,13 @@ async function main() {
         const { done, value } = await reader.read();
         if (done || stopLoading) break;
 
+        if (bytesRead + value.length > splatData.length) {
+            const grown = new Uint8Array(
+                Math.max(bytesRead + value.length, splatData.length * 2, 1 << 20),
+            );
+            grown.set(splatData.subarray(0, bytesRead));
+            splatData = grown;
+        }
         splatData.set(value, bytesRead);
         bytesRead += value.length;
         showDownload(bytesRead);
@@ -1490,6 +1502,7 @@ async function main() {
             lastVertexCount = vertexCount;
         }
     }
+    if (bytesRead < splatData.length) splatData = splatData.slice(0, bytesRead);
     barEl.style.width = "100%";
     if (!stopLoading) {
         dlLabel.innerText = "Download complete — processing splats…";
