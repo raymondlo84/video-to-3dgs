@@ -1,0 +1,33 @@
+# ── working artifacts from a replication run (not published results) ──
+work/
+frames/
+db*.db
+*.db-wal
+*.db-shm
+sparse*/
+dense*/
+web/
+logs/
+exports/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+
+# ── source footage never goes in git ──
+# (identifiable people + embedded GPS metadata; see docs/PIPELINE_NOTES.md)
+*.mp4
+*.mov
+
+# ── large 3DGS binaries are not distributed via git ──
+# Full-resolution masters (SH-degree-3 exports, dense point clouds, the ~70 MB
+# web PLY) live on the reconstruction host and/or HuggingFace, and are one
+# command away via scripts/ — see docs/REPLICATE.md. The single committed
+# exception is the small web preview asset the GitHub Pages demo loads.
+*.ply
+*.splat
+!viewer/scene_demo.splat
+
+# ── capture-only viewer harness (throwaway; not part of the deliverable) ──
+viewer_capture/
+results/stills/
