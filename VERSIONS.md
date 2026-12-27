@@ -68,7 +68,7 @@ Each is a distinct version; none overwritten.
 > model as `scene_web_v3` — a strict subset, nothing lost. See PIPELINE_NOTES §9 for the
 > density↔coverage reasoning behind the 500 k choice.
 
-## 6. Viewer (`viewer/`)
+## 6. Viewer (repo root — `index.html` + `main.js` + `cameras.js`)
 
 Base: [antimatter15/splat](https://github.com/antimatter15/splat) (WebGL Gaussian-splat
 viewer), patched in this repo (no version bump upstream — patches are local):

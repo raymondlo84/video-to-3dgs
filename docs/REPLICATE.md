@@ -206,7 +206,7 @@ python3 scripts/strip_frest.py exports/scene_v1_30000.ply web/scene.ply
 python3 scripts/subsample_ply.py web/scene.ply web/scene_500k.ply T:500000
 # 8c. → .splat (32 B/splat), importance-sorted so the progressive loader shows the
 #     biggest/most-visible splats first
-python3 scripts/ply2splat.py web/scene_500k.ply viewer/scene_demo.splat
+python3 scripts/ply2splat.py web/scene_500k.ply scene_demo.splat
 ```
 **✓ Verify the strip before shipping** — `strip_frest.py` had two row-offset bugs caught
 only by a read-back check. Confirm first/mid/last vertex field-match against the original
@@ -222,10 +222,11 @@ under distinct names; **never overwrite a previous version** (see VERSIONS.md).
 
 ## 9. View it
 
-The viewer (`viewer/`) is the patched [antimatter15/splat](https://github.com/antimatter15/splat)
-viewer. Serve over HTTP (`file://` blocks `fetch`):
+The viewer (repo root — `index.html` + `main.js` + `cameras.js` + `scene_demo.splat`) is the
+patched [antimatter15/splat](https://github.com/antimatter15/splat) viewer. Serve over HTTP
+(`file://` blocks `fetch`):
 ```bash
-cd viewer && python3 -m http.server 8791 --bind 0.0.0.0
+python3 -m http.server 8791 --bind 0.0.0.0   # from the repo root
 # open http://<host>:8791/  — loads scene_demo.splat + cameras.js by default
 ```
 Or point at any asset: `?url=scene_web_v3.ply`. Patches applied here (see PIPELINE_NOTES):

@@ -82,7 +82,7 @@ camera convention) are written up in [`docs/PIPELINE_NOTES.md`](docs/PIPELINE_NO
 
 | Asset | Splats | Size | Where |
 |---|---|---|---|
-| **Web demo (committed)** | 500 k | 16 MB `.splat` | `viewer/scene_demo.splat` → [Pages](https://raymondlo84.github.io/video-to-3dgs/) |
+| **Web demo (committed)** | 500 k | 16 MB `.splat` | `scene_demo.splat` (repo root) → [live demo](https://raymondlo84.github.io/video-to-3dgs/) |
 | Web master | 1.25 M | 70 MB `.ply` | reconstruction host / HuggingFace (see below) |
 | Full SH-3 export | 4.78 M | 1.13 GB `.ply` | `exports/` (git-ignored; regenerate) |
 | Dense init cloud | 6.49 M pts | 97 MB `.ply` | `dense8/fused_v8_radius.ply` (git-ignored) |
@@ -136,14 +136,15 @@ brush-cli scene --subsample-points 2 --total-train-iters 30000 \
 # 6. ship to the web: strip SH → subsample → .splat
 python3 scripts/strip_frest.py   exports/scene_v1_30000.ply web/scene.ply
 python3 scripts/subsample_ply.py web/scene.ply web/scene_demo.splat_src T:500000
-python3 scripts/ply2splat.py     web/scene_demo.splat_src viewer/scene_demo.splat
-# 7. open viewer/ over http (file:// blocks fetch) — or push and enable GitHub Pages
+python3 scripts/ply2splat.py     web/scene_demo.splat_src scene_demo.splat
+# 7. serve the repo root over http (file:// blocks fetch) — or push and enable GitHub Pages
 ```
 
 ## Repo layout
 
 ```
-viewer/            the web demo: patched antimatter15 splat viewer + cameras.js + scene_demo.splat
+(repo root)       index.html · main.js · cameras.js · scene_demo.splat — the web demo:
+                  patched antimatter15 splat viewer + scene-matched cameras + 500 k preview
 scripts/           strip_frest · subsample_ply · ply2splat · scan_ply · make_cameras · validate_traj
 docs/REPLICATE.md       step-by-step replication with verification checkpoints
 docs/PIPELINE_NOTES.md  pitfalls, diagnostics, and the reasoning behind each choice
@@ -163,8 +164,11 @@ VERSIONS.md              version lineage (never overwrite; every artifact is ver
 - **Dynamic crowds ghost.** The source walk had people; moving subjects become faint
   streaks in the dense cloud and soft blobs in the splats. Static architecture is clean.
 - **The harness-browser caveat.** Headless/software-WebGL browsers render ~1 M splats
-  at a few fps and can spike a GPU process; a real phone/desktop GPU is unaffected.
-  Verification here was done in a real browser session (see PIPELINE_NOTES).
+  at a few fps and can spike (or wedge) a GPU process; a real phone/desktop GPU is
+  unaffected. The viewer, the download-progress bar, and the 8-view flythrough preview
+  were each verified in a real browser session; *sustained* million-splat capture exceeds
+  the headless harness, so a full-length flythrough / training-progression GIF wants a
+  real-GPU machine (PIPELINE_NOTES §8). The live demo above is the interactive substitute.
 
 ## Credits & references
 
