@@ -1,0 +1,54 @@
+name: Deploy demo to GitHub Pages
+
+# GitHub Pages does NOT serve Git LFS file content — it serves the ~130-byte
+# LFS *pointer* file. So the 70 MB scene_web_v3.ply is stored in LFS on `main`
+# (keeping git history/clone small), and this workflow checks the repo out with
+# `lfs: true` (which materializes the real binary) and deploys THAT to Pages.
+# This is the official workaround: github.com/orgs/community/discussions/50337
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Permissions needed for the deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow one concurrent deployment; don't cancel in-progress runs
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout (materialize Git LFS files)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+
+      - name: Assemble demo site (demo files only)
+        run: |
+          mkdir -p _site
+          cp index.html main.js cameras.js scene_demo.splat scene_web_v3.ply _site/
+          echo "--- files being deployed ---"
+          ls -la _site
+          echo "--- confirm the 70MB splat is a real binary, not an LFS pointer ---"
+          head -c 64 scene_web_v3.ply | xxd | head -2
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

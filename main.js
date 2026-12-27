@@ -764,7 +764,7 @@ async function main() {
         carousel = false;
     } catch (err) {}
     const url = new URL(
-        params.get("url") || "scene_demo.splat",
+        params.get("url") || "scene_web_v3.ply",
         location.href,
     );
     const req = await fetch(url, {
