@@ -100,6 +100,11 @@ same model.
 *The full video → splats pipeline — a data packet flows through the six stages (each lights
 up as it arrives); every stage has a verification gate.*
 
+![training](results/gifs/training.gif)
+*Training progression — one fixed viewpoint at 5 000 → 12 500 → 30 000 iterations: the
+Gaussians sharpen and the architecture resolves as training converges (rendered at a 200 k
+downsample for capture speed; the live demo loads the full model).*
+
 ![flythrough](results/gifs/flythrough.gif)
 *Flythrough preview of the reconstruction in the web viewer (8 viewpoints, 250 k splats).
 The [live demo](https://raymondlo84.github.io/video-to-3dgs/) is smooth and fully
@@ -111,10 +116,9 @@ verified working: under a throttled network the byte-accurate label climbs monot
 viewer's splat-count bar reads 0 % for the entire download — which is exactly why a large
 file looked hung. Details in [`docs/PIPELINE_NOTES.md`](docs/PIPELINE_NOTES.md) §6.
 
-*Why no training-progression or full-length flythrough GIF:* the headless harness renders
-WebGL in **software** and cannot sustain million-splat capture (its GPU process wedges —
-PIPELINE_NOTES §8). Those are best captured on a real-GPU machine; the live demo above is
-the interactive substitute.*
+*A full-length, full-density flythrough GIF wants a real-GPU machine — the headless
+harness renders WebGL in **software** and cannot sustain million-splat capture (its GPU
+process wedges; PIPELINE_NOTES §8). The live demo above is the interactive substitute.*
 
 ## Replicate it
 
