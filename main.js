@@ -365,6 +365,8 @@ function createWorker(self) {
         // should have been the native format as it'd be very easy to
         // load it into webgl.
         for (let i = 0; i < vertexCount; i++) {
+            if ((i & 0x1ffff) === 0)
+                self.postMessage({ proc: 0.6 * (i / vertexCount) });
             // x, y, z
             texdata_f[8 * i + 0] = f_buffer[8 * i + 0];
             texdata_f[8 * i + 1] = f_buffer[8 * i + 1];
@@ -442,6 +444,8 @@ function createWorker(self) {
         let minDepth = Infinity;
         let sizeList = new Int32Array(vertexCount);
         for (let i = 0; i < vertexCount; i++) {
+            if ((i & 0x1ffff) === 0)
+                self.postMessage({ proc: 0.6 + 0.4 * (i / vertexCount) });
             let depth =
                 ((viewProj[2] * f_buffer[8 * i + 0] +
                     viewProj[6] * f_buffer[8 * i + 1] +
@@ -779,7 +783,7 @@ async function main() {
         const pct = total ? Math.min(100, (100 * got) / total) : 0;
         barEl.style.display = "";
         barEl.style.width = pct + "%";
-        dlLabel.style.display = "";
+        dlLabel.style.display = "block";
         dlLabel.innerText = `Downloading scene… ${pct.toFixed(0)}% (${fmtMB(got)} / ${fmtMB(total)})`;
     };
     showDownload(0);
@@ -868,18 +872,17 @@ async function main() {
     gl.vertexAttribDivisor(a_index, 1);
 
     const resize = () => {
-        // Rescale intrinsics to the viewport: the stock code passes the native
-        // camera.fx/fy against innerWidth/innerHeight, so FOV and splat size are
-        // only correct when the window matches camera.width/height. Scaling by
-        // (viewport / native) keeps the true FOV and consistent splat sizing at
-        // any window size (phone, desktop, capture rig).
-        const fxv = (camera.fx * innerWidth) / camera.width;
-        const fyv = (camera.fy * innerHeight) / camera.height;
-        gl.uniform2fv(u_focal, new Float32Array([fxv, fyv]));
+        // Uniform focal length preserving the camera's VERTICAL fov, so the
+        // scene stays undistorted (isotropic: x-scale == y-scale) at ANY
+        // viewport aspect ratio. It fills the screen and crops horizontally on
+        // a portrait phone instead of stretching. (Per-axis scaling locked the
+        // native 16:9 fov into the viewport and stretched it vertically.)
+        const fv = (camera.fy * innerHeight) / camera.height;
+        gl.uniform2fv(u_focal, new Float32Array([fv, fv]));
 
         projectionMatrix = getProjectionMatrix(
-            fxv,
-            fyv,
+            fv,
+            fv,
             innerWidth,
             innerHeight,
         );
@@ -939,6 +942,12 @@ async function main() {
             );
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
+        } else if (e.data.proc !== undefined) {
+            const pct = Math.round(100 * e.data.proc);
+            barEl.style.display = "";
+            barEl.style.width = pct + "%";
+            dlLabel.style.display = "block";
+            dlLabel.innerText = `Processing splats… ${pct}%`;
         } else if (e.data.depthIndex) {
             const { depthIndex, viewProj } = e.data;
             gl.bindBuffer(gl.ARRAY_BUFFER, indexBuffer);
@@ -1503,9 +1512,13 @@ async function main() {
         }
     }
     if (bytesRead < splatData.length) splatData = splatData.slice(0, bytesRead);
-    barEl.style.width = "100%";
     if (!stopLoading) {
-        dlLabel.innerText = "Download complete — processing splats…";
+        // hand off to the worker, then show PROCESSING progress; the worker
+        // reports {proc} from generateTexture + runSort until the first frame
+        dlLabel.style.display = "block";
+        dlLabel.innerText = "Processing splats… 0%";
+        barEl.style.display = "";
+        barEl.style.width = "0%";
         if (isPly(splatData)) {
             // ply file magic header means it should be handled differently
             worker.postMessage({ ply: splatData.buffer, save: false });
@@ -1515,6 +1528,8 @@ async function main() {
                 vertexCount: Math.floor(bytesRead / rowLength),
             });
         }
+    } else {
+        barEl.style.width = "100%";
     }
 }
 
