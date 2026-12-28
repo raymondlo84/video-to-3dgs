@@ -69,7 +69,7 @@ same Vulkan compute path as the renderer.
         └─ ply2splat.py     → .splat (32 B/splat) for the web viewer
         ▼
   antimatter15 splat viewer (+ byte-based download-progress patch,
-        + scene-matched camera poses, + viewport-correct intrinsics)
+        + scene-matched camera poses, + viewport-correct intrinsics, + mobile flythrough)
         ▼
   GitHub Pages live demo  /  phone
 ```
@@ -188,7 +188,7 @@ VERSIONS.md              version lineage (never overwrite; every artifact is ver
 ## Credits & references
 
 - [Brush](https://github.com/ArthurBrussee/brush) — Rust/wgpu 3DGS trainer (Arthur Brussee).
-- [antimatter15/splat](https://github.com/antimatter15/splat) — the WebGL Gaussian-splat viewer (Kevin Kwok), patched here for download progress, scene cameras, and viewport-correct intrinsics.
+- [antimatter15/splat](https://github.com/antimatter15/splat) — the WebGL Gaussian-splat viewer (Kevin Kwok), patched here for download progress, scene cameras, viewport-correct intrinsics, and mobile flythrough controls.
 - [COLMAP](https://github.com/colmap/colmap) — Structure-from-Motion / Multi-View Stereo.
 - [3D Gaussian Splatting](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) — Kerbl et al., SIGGRAPH 2023.
 - Sibling repo: [video-to-3d-slam](https://github.com/raymondlo84/video-to-3d-slam) — the COLMAP trajectory + point-cloud pipeline this builds on.

@@ -79,7 +79,12 @@ Base: [antimatter15/splat](https://github.com/antimatter15/splat) (WebGL Gaussia
 viewer), patched in this repo (no version bump upstream — patches are local):
 1. **byte-based download progress** (`#dl-label` + `showDownload`, replaces the splat-count bar);
 2. **scene-matched cameras** (`cameras.js` ← `make_cameras.py` ← `trajectory_v8.json`);
-3. **viewport-correct intrinsics** (rescale `camera.fx/fy` by viewport/native in `resize()`).
+3. **viewport-correct intrinsics** (rescale `camera.fx/fy` by viewport/native in `resize()`);
+4. **mobile flythrough** (Play/Reset buttons + `lerpCamera`): Play animates the camera along
+   the 396 recorded trajectory views as a ~44 s loop (position lerp + re-orthonormalized
+   rotation axes → `getViewMatrix`); Reset snaps back to the default view; any pointer/wheel/key
+   input pauses it. Verified: the interpolation yields valid rigid transforms (orthonormal,
+   det +1) across all 396 views. Served cache-busted as `main.js?v=2`.
 
 ## 7. Tooling (`scripts/`)
 

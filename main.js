@@ -188,6 +188,33 @@ function getViewMatrix(camera) {
     ].flat();
     return camToWorld;
 }
+
+// Interpolate between two trajectory cameras for the flythrough: lerp the
+// position, then lerp + re-orthonormalize the rotation axes (R_c2w columns
+// are right/down/fwd) so getViewMatrix() receives a valid rigid transform.
+function lerpCamera(a, b, f) {
+    const lp = (i) => a.position[i] + (b.position[i] - a.position[i]) * f;
+    const position = [lp(0), lp(1), lp(2)];
+    const axis = (cam, col) => [cam.rotation[0][col], cam.rotation[1][col], cam.rotation[2][col]];
+    const lerp3 = (u, v) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f];
+    const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    const cross3 = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const norm3 = (u) => { const n = Math.hypot(u[0], u[1], u[2]) || 1; return [u[0] / n, u[1] / n, u[2] / n]; };
+    const fwd = norm3(lerp3(axis(a, 2), axis(b, 2)));
+    let right = lerp3(axis(a, 0), axis(b, 0));
+    const rf = dot3(right, fwd);
+    right = norm3([right[0] - rf * fwd[0], right[1] - rf * fwd[1], right[2] - rf * fwd[2]]);
+    const down = cross3(fwd, right); // COLMAP right-handed: fwd(z) x right(x) = down(y)
+    return {
+        position,
+        rotation: [
+            [right[0], down[0], fwd[0]],
+            [right[1], down[1], fwd[1]],
+            [right[2], down[2], fwd[2]],
+        ],
+        fx: a.fx, fy: a.fy, width: a.width, height: a.height,
+    };
+}
 // function translate4(a, x, y, z) {
 //     return [
 //         ...a.slice(0, 12),
@@ -758,6 +785,13 @@ let defaultViewMatrix = (window.SCENE_CAMERAS && window.SCENE_CAMERAS.length)
 let viewMatrix = defaultViewMatrix;
 async function main() {
     let carousel = true;
+    // Mobile flythrough: animate the camera along the recorded trajectory
+    // (cameras[] from cameras.js). Play toggles it; Reset returns to the
+    // default view; any manual input (pointer/wheel/key) pauses it.
+    let flyPlaying = false;
+    let flyT = 0;
+    let flyLast = 0;
+    const FLY_SPEED = 9; // trajectory views per second (~44 s for 396 views)
     const params = new URLSearchParams(location.search);
     try {
         viewMatrix = JSON.parse(decodeURIComponent(location.hash.slice(1)));
@@ -966,6 +1000,28 @@ async function main() {
 
     let activeKeys = [];
     let currentCameraIndex = 0;
+
+    // --- mobile flythrough controls (Play / Reset) ---
+    const playBtn = document.getElementById("playBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const stopFly = (e) => {
+        if (e && e.target && e.target.closest && e.target.closest("#flyctrl")) return;
+        if (flyPlaying) { flyPlaying = false; if (playBtn) playBtn.innerText = "▶ Play"; }
+    };
+    if (playBtn) playBtn.addEventListener("click", () => {
+        if (flyPlaying) { flyPlaying = false; playBtn.innerText = "▶ Play"; }
+        else { carousel = false; flyPlaying = true; flyLast = Date.now(); playBtn.innerText = "❚❚ Pause"; }
+    });
+    if (resetBtn) resetBtn.addEventListener("click", () => {
+        flyPlaying = false; carousel = false; flyT = 0;
+        if (playBtn) playBtn.innerText = "▶ Play";
+        viewMatrix = defaultViewMatrix;
+        if (camid) camid.innerText = "";
+    });
+    // any manual input pauses the flythrough (capture phase; the buttons themselves are excluded)
+    window.addEventListener("pointerdown", stopFly, { capture: true });
+    window.addEventListener("wheel", stopFly, { capture: true, passive: true });
+    window.addEventListener("keydown", stopFly, { capture: true });
 
     window.addEventListener("keydown", (e) => {
         // if (document.activeElement != document.body) return;
@@ -1383,6 +1439,21 @@ async function main() {
             inv = rotate4(inv, -0.6 * t, 0, 1, 0);
 
             viewMatrix = invert4(inv);
+        }
+
+        if (flyPlaying) {
+            const nowMs = Date.now();
+            const dt = Math.min((nowMs - flyLast) / 1000, 0.1); // clamp after a tab switch
+            flyLast = nowMs;
+            const Nc = cameras.length;
+            if (Nc > 1) {
+                flyT += dt * FLY_SPEED;
+                if (flyT >= Nc - 1) flyT -= (Nc - 1); // loop back to the start
+                const i = Math.floor(flyT);
+                const j = Math.min(i + 1, Nc - 1);
+                viewMatrix = getViewMatrix(lerpCamera(cameras[i], cameras[j], flyT - i));
+                if (camid) camid.innerText = "fly " + i;
+            }
         }
 
         if (isJumping) {

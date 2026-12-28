@@ -164,7 +164,31 @@
 				display: none;
 			}
 
-			#quality {
+			#flyctrl {
+			position: absolute;
+			bottom: 16px;
+			left: 16px;
+			z-index: 1000;
+			display: flex;
+			gap: 8px;
+		}
+		#flyctrl button {
+			font: 600 15px/1 sans-serif;
+			color: #fff;
+			background: rgba(0, 0, 0, 0.55);
+			border: 1px solid rgba(255, 255, 255, 0.3);
+			border-radius: 10px;
+			padding: 13px 18px;
+			min-height: 46px;
+			cursor: pointer;
+			-webkit-tap-highlight-color: transparent;
+			touch-action: manipulation;
+		}
+		#flyctrl button:active {
+			background: rgba(255, 255, 255, 0.28);
+		}
+
+		#quality {
 				position: absolute;
 				bottom: 10px;
 				z-index: 999;
@@ -265,6 +289,10 @@ other
 		<div id="progress"></div>
 
 		<div id="dl-label"></div>
+		<div id="flyctrl">
+			<button id="playBtn">▶ Play</button>
+			<button id="resetBtn">↺ Reset</button>
+		</div>
 
 		<div id="message"></div>
 		<div class="scene" id="spinner">
@@ -290,6 +318,6 @@ other
 			<span id="camid"></span>
 		</div>
 		<script src="cameras.js"></script>
-		<script src="main.js"></script>
+		<script src="main.js?v=2"></script>
 	</body>
 </html>
