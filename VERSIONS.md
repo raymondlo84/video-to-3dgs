@@ -92,3 +92,33 @@ viewer), patched in this repo (no version bump upstream — patches are local):
 `subsample_ply.py` (every-Nth or `T:<count>`) · `ply2splat.py` (→ `.splat`, importance-sorted) ·
 `scan_ply.py` (integrity/sanity scan) · `make_cameras.py` (trajectory → viewer cameras, with
 C = −Rᵀt + axis assertions) · `validate_traj.py` (trajectory gate, from video-to-3d-slam).
+
+## 8. 4K re-run — `xmas-4k` (native-resolution successor to `dec24`)
+
+Same source video, re-run end-to-end in a fresh job folder with frames sampled at
+**native 3840×2160** (not downscaled to 1920). A pure-4K COLMAP pass collapsed — the
+mapper registered 2/396 at *both* 3840 and 1920, so the fragility is scene-specific
+(this fairy-light arcade breeds false-consensus matcher decoys), not resolution-specific;
+`dec24` itself needed 8 DB iterations to land `sparse8`. The 4K run is therefore a
+**hybrid** built on proven ground:
+
+| Stage | Source | Detail |
+|---|---|---|
+| Frames | fresh | **396** JPEG @ **3840×2160**, `fps=3` |
+| Poses | `dec24/sparse8` rescaled ×2 | `sparse_4k/0`: focal 833.0 → **1666.0 px**, cx/cy scaled, k1 kept, qvec/tvec untouched (round-trip verified through `model_converter`) |
+| Dense seed | `dec24/dense8/fused_v8_radius.ply` | reused as `init.ply` (6.49 M pts); the 4K PatchMatch pass was skipped |
+| Brush | native 4K frames | `--subsample-points 2 --total-train-iters 30000 --seed 42` |
+
+| Artifact | Splats | Size | Note |
+|---|---|---|---|
+| **`scene_v1_30000.ply`** | **5,403,075** | 1.27 GB | SH-3 master (vs `dec24`'s 4,784,816 / 1.13 GB — 4K imagery densifies + sharpens) |
+| `scene_web.ply` | **5,403,075** | **302 MB** | strip_frest DC-only (56 B/splat) — the hosted 4K demo default |
+
+> **Delivery split (keeps the repo cloneable):** the 302 MB master is too large for git,
+> so it lives on **HuggingFace** — `datasets/raymondlo84/xmas-4k-3dgs` (Git-LFS-tracked) —
+> and the `4k/` viewer fetches it cross-origin. HF `resolve` URLs send CORS headers (GitHub
+> release assets do *not*), so the browser fetch succeeds. The repo carries only the `4k/`
+> viewer (index.html + main.js + cameras.js), **no binary**. The `4k/` page defaults to the
+> HF master; the root page stays the `dec24` 1920 demo (untouched). The 4K viewer reuses the
+> texture-cap fix (texwidth 4096 → 5.4 M splats fit under MAX_TEXTURE_SIZE) and the
+> gzip-safe byte-based download bar (buffer grows past `content-length` on demand).

@@ -18,6 +18,9 @@ on:
       - 'scene_demo.splat'
       - 'scene_web_v3.ply'
       - 'scene_v1_30000_web.ply'
+      - '4k/index.html'
+      - '4k/main.js'
+      - '4k/cameras.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -47,10 +50,14 @@ jobs:
 
       - name: Assemble demo site (demo files only)
         run: |
-          mkdir -p _site
+          mkdir -p _site _site/4k
           cp index.html main.js cameras.js scene_demo.splat scene_web_v3.ply scene_v1_30000_web.ply _site/
+          # 4K demo: viewer only — its 302 MB master PLY is served from HuggingFace
+          # (datasets/raymondlo84/xmas-4k-3dgs) via main.js's default URL, so there is
+          # no binary here and no LFS materialization for the 4k/ subtree.
+          cp 4k/index.html 4k/main.js 4k/cameras.js _site/4k/
           echo "--- files being deployed ---"
-          ls -la _site
+          ls -la _site _site/4k
           echo "--- confirm the default splat is a real binary, not an LFS pointer ---"
           head -c 64 scene_v1_30000_web.ply | xxd | head -2
 

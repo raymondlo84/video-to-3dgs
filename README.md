@@ -16,6 +16,11 @@ byte-accurate download progress bar, so a 268 MB scene is navigable on a phone.
 > (the full 4.78 M-splat / 268 MB scene at native density, served from Git LFS through a
 > GitHub Actions deploy; faster fallbacks: `?url=scene_web_v3.ply` (70 MB) or
 > `?url=scene_demo.splat` (16 MB).)
+>
+> **4K re-run demo:** https://raymondlo84.github.io/video-to-3dgs/4k/ — the same arcade
+> re-trained on **native 3840×2160 frames** (5.4 M splats / 302 MB master). That master is
+> served from [HuggingFace](https://huggingface.co/datasets/raymondlo84/xmas-4k-3dgs) so the
+> repo stays binary-free; lineage in [VERSIONS.md](VERSIONS.md) §8.
 
 ---
 
@@ -158,6 +163,9 @@ python3 scripts/subsample_ply.py scene_v1_30000_web.ply scene_web_v3.ply T:12500
                   · scene_web_v3.ply (LFS) · scene_demo.splat — the web demo: patched
                   antimatter15 splat viewer + scene-matched cameras + the 268 MB / 4.78 M
                   master (default) with 70 MB and 500 k lighter fallbacks
+4k/                the 4K re-run demo viewer (index.html + main.js + cameras.js); its
+                  302 MB master PLY is served from HuggingFace (datasets/raymondlo84/
+                  xmas-4k-3dgs), not committed — keeps the repo cloneable
 .github/workflows/pages.yml
                   materializes the LFS binary + deploys to Pages (Pages serves LFS pointers)
 scripts/           strip_frest · subsample_ply · ply2splat · scan_ply · make_cameras · validate_traj
